@@ -1,32 +1,106 @@
 ﻿<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="تصفّح شققاً للإيجار في دبي والرياض واحفظ خياراتك المفضلة.">
-<title>دار | شقق للإيجار</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="style.css">
-<script src="app.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="دار، مشروع واجهات ثنائي اللغة لاستكشاف شقق الإيجار في دبي والرياض.">
+  <meta name="theme-color" content="#f7f5ef">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <title>دار | شقق للإيجار</title>
+  <script src="app.js" defer></script>
 </head>
 <body>
-<header><div class="bar wrap"><a class="brand" href="./"><span class="brand-name" data-en="Dar">دار</span><span>.</span></a><div class="header-actions"><div class="language" role="group" aria-label="لغة الموقع / Site language"><button type="button" data-language="ar" lang="ar" aria-pressed="true">عربي</button><button type="button" data-language="en" lang="en" aria-pressed="false">English</button></div><button type="button" id="favorites" aria-pressed="false">♡ <span data-en="Saved">المفضّلة</span> <span id="count">0</span></button></div></div></header>
-<main>
-<section class="hero"><div class="wrap hero-content"><h1><span data-en="Apartments for rent">شقق للإيجار</span><br><span data-en="in Dubai and Riyadh">في دبي والرياض</span></h1><p data-en="Filter by city and bedrooms, and save apartments you want to revisit.">ابحث حسب المدينة وعدد الغرف، واحفظ الشقق التي تودّ الرجوع إليها.</p></div></section>
-<section class="wrap listings" aria-labelledby="title">
-<form id="filters">
-<label><span data-en="City">المدينة</span><select id="city"><option value="" data-en="All cities">كل المدن</option><option value="دبي" data-en="Dubai">دبي</option><option value="الرياض" data-en="Riyadh">الرياض</option></select></label>
-<label><span data-en="Bedrooms">غرف النوم</span><select id="rooms"><option value="" data-en="Any">أي عدد</option><option value="1" data-en="1 bedroom">غرفة واحدة</option><option value="2" data-en="2 bedrooms">غرفتان</option><option value="3" data-en="3 bedrooms">ثلاث غرف</option></select></label>
-<label><span data-en="Max. monthly rent">أقصى إيجار شهري</span><input id="budget" type="number" min="1" step="1" disabled></label><label><span data-en="Sort by">الترتيب</span><select id="sort"><option value="" data-en="Recommended">المقترحة</option><option value="asc" data-en="Price: low to high">السعر من الأقل</option><option value="desc" data-en="Price: high to low">السعر من الأعلى</option></select></label>
-<button type="reset" data-en="Reset filters">إعادة ضبط</button>
-</form>
-<div class="heading"><h2 id="title">الشقق المتاحة</h2><span id="results" aria-live="polite"></span></div>
-<p id="currencyNote" data-en="Choose a city to filter by budget and sort in the local currency." hidden>اختر مدينة لتحديد الميزانية وترتيب الأسعار بعملتها المحلية.</p>
-<div id="cards" class="grid"></div>
-</section>
-</main>
-<footer class="wrap" data-en="Dar · Front-end project by Shadi Ayoub · Sample listings and prices">دار · مشروع واجهات لشادي أيوب · العقارات والأسعار تجريبية</footer>
-<dialog id="details" aria-labelledby="detailTitle"><form method="dialog"><button class="close" aria-label="إغلاق">×</button></form><div id="detailContent"></div></dialog>
+  <header class="site-header">
+    <div class="bar wrap">
+      <a class="brand" href="./">
+        <span class="brand-mark" aria-hidden="true">د</span>
+        <span data-en="Dar">دار</span>
+      </a>
+      <div class="header-actions">
+        <div class="language" role="group" aria-label="لغة الموقع / Site language">
+          <button type="button" data-language="ar" lang="ar" aria-pressed="true">عربي</button>
+          <button type="button" data-language="en" lang="en" aria-pressed="false">English</button>
+        </div>
+        <button type="button" id="favorites" class="saved-button" aria-pressed="false">
+          <span aria-hidden="true">♡</span>
+          <span data-en="Saved">المفضّلة</span>
+          <span id="count">٠</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero wrap" aria-labelledby="heroTitle">
+      <div class="hero-content">
+        <h1 id="heroTitle">
+          <span data-en="Apartments for rent">شقق للإيجار</span>
+          <span data-en="in Dubai and Riyadh">في دبي والرياض</span>
+        </h1>
+        <p data-en="Explore neighborhoods, compare monthly rents, and save the apartments you want to revisit.">استكشف الأحياء، وقارن الإيجارات الشهرية، واحفظ الشقق التي تودّ الرجوع إليها.</p>
+        <a class="hero-link" href="#catalog" data-en="Explore apartments">تصفّح الشقق</a>
+      </div>
+    </section>
+
+    <section class="catalog wrap" id="catalog" aria-labelledby="title">
+      <form id="filters">
+        <label>
+          <span data-en="City">المدينة</span>
+          <select id="city">
+            <option value="" data-en="All cities">كل المدن</option>
+            <option value="دبي" data-en="Dubai">دبي</option>
+            <option value="الرياض" data-en="Riyadh">الرياض</option>
+          </select>
+        </label>
+        <label>
+          <span data-en="Neighborhood">الحي</span>
+          <select id="neighborhood" disabled><option value="">اختر مدينة أولاً</option></select>
+        </label>
+        <label>
+          <span data-en="Bedrooms">غرف النوم</span>
+          <select id="rooms">
+            <option value="" data-en="Any">أي عدد</option>
+            <option value="1" data-en="1 bedroom">غرفة واحدة</option>
+            <option value="2" data-en="2 bedrooms">غرفتان</option>
+            <option value="3" data-en="3 bedrooms">ثلاث غرف</option>
+          </select>
+        </label>
+        <label>
+          <span data-en="Max. monthly rent">أقصى إيجار شهري</span>
+          <input id="budget" type="number" min="1" step="1" inputmode="numeric" disabled>
+        </label>
+        <label>
+          <span data-en="Sort by">الترتيب</span>
+          <select id="sort" disabled>
+            <option value="" data-en="Recommended">المقترحة</option>
+            <option value="asc" data-en="Price: low to high">السعر من الأقل</option>
+            <option value="desc" data-en="Price: high to low">السعر من الأعلى</option>
+          </select>
+        </label>
+        <button type="reset" class="reset-button" data-en="Reset filters">إعادة ضبط</button>
+      </form>
+      <p id="currencyNote" data-en="Choose a city to set a budget or sort prices in its local currency.">اختر مدينة لتحديد الميزانية أو ترتيب الأسعار بعملتها المحلية.</p>
+      <div class="results-heading">
+        <h2 id="title" tabindex="-1">الشقق المتاحة</h2>
+        <span id="results" aria-live="polite"></span>
+      </div>
+      <div id="cards" class="grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer wrap">
+    <span data-en="Dar · A front-end project by Shadi Ayoub">دار · مشروع واجهات لشادي أيوب</span>
+    <span data-en="Sample listings and prices">العقارات والأسعار تجريبية</span>
+  </footer>
+
+  <dialog id="details" aria-labelledby="detailTitle">
+    <form method="dialog">
+      <button class="close" aria-label="إغلاق" autofocus>×</button>
+    </form>
+    <div id="detailContent"></div>
+  </dialog>
 </body>
 </html>
-
-
