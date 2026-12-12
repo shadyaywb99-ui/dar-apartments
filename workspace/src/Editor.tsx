@@ -35,13 +35,14 @@ export function Editor({editor, workspace, ui, close, save}: Props) {
         record = {kind: editor.kind, value: {
           id, name: text('name'), nameAr: text('nameAr'), area: text('area'), areaAr: text('areaAr'),
           city: (text('city') || editor.item?.city) as City, type: text('type') as Property['type'], rooms: Number(text('rooms')),
-          size: Number(text('size')), rent: Number(text('rent')), status: text('status') as Property['status'],
+          size: Number(text('size')), rent: Number(text('rent')), status: (text('status') || editor.item?.status) as Property['status'],
           photo: text('photo') as Photograph, description: text('description'),
         }};
         break;
       case 'lead':
         record = {kind: editor.kind, value: {
-          id, name: text('name'), propertyId: text('propertyId'), stage: text('stage') as Lead['stage'],
+          id, name: text('name'), propertyId: text('propertyId') || editor.item?.propertyId || '',
+          stage: (text('stage') || editor.item?.stage) as Lead['stage'],
           budget: Number(text('budget')), contact: text('contact'), note: text('note'), date: editor.item?.date ?? dateKey(),
         }};
         break;
@@ -65,8 +66,8 @@ export function Editor({editor, workspace, ui, close, save}: Props) {
     else setError(t('Unable to save in this browser. Your previous records are still available.', 'تعذّر الحفظ في هذا المتصفح. سجلاتك السابقة ما زالت متاحة.'));
   }
 
-  const propertyField = (defaultValue?: string) => <Field label={t('Property · local currency', 'العقار · العملة المحلية')} wide>
-    <select name="propertyId" defaultValue={defaultValue || ''} required>
+  const propertyField = (defaultValue?: string, locked = false) => <Field label={t('Property · local currency', 'العقار · العملة المحلية')} wide>
+    <select name="propertyId" defaultValue={defaultValue || ''} required disabled={locked}>
       <option value="" disabled>{t('Choose a property', 'اختر عقاراً')}</option>
       {workspace.properties.filter(item => item.status !== 'archived' || item.id === defaultValue).map(item =>
         <option key={item.id} value={item.id}>{ui.name(item)} · {ui.currency(item.city)}</option>)}
@@ -76,6 +77,7 @@ export function Editor({editor, workspace, ui, close, save}: Props) {
   function fields(kind: Entity) {
     if (kind === 'property' && editor.kind === 'property') {
       const item = editor.item;
+      const activeLease = item && workspace.leases.some(lease => lease.propertyId === item.id && !lease.closedOn);
       const cityLocked = Boolean(item && (workspace.leads.some(lead => lead.propertyId === item.id) ||
         workspace.payments.some(payment => payment.propertyId === item.id)));
       return <>
@@ -93,19 +95,22 @@ export function Editor({editor, workspace, ui, close, save}: Props) {
         <Field label={t('Bedrooms', 'غرف النوم')}><input name="rooms" type="number" min="0" max="20" defaultValue={item?.rooms ?? 1} required /></Field>
         <Field label={t('Area in m²', 'المساحة بالمتر المربع')}><input name="size" type="number" min="10" max="10000" defaultValue={item?.size} required /></Field>
         <Field label={t('Monthly rent · local currency', 'الإيجار الشهري · العملة المحلية')}><input name="rent" type="number" min="1" max="10000000" defaultValue={editor.defaults?.rent ?? item?.rent} required /></Field>
-        <Field label={t('Status', 'الحالة')}><select name="status" defaultValue={item?.status ?? 'available'}>{statuses.map(status => <option key={status} value={status}>{ui.status(status)}</option>)}</select></Field>
+        <Field label={t('Status', 'الحالة')}><select name="status" defaultValue={item?.status ?? 'available'} disabled={activeLease}>{statuses.map(status => <option key={status} value={status}>{ui.status(status)}</option>)}</select>
+          {activeLease && <small className="muted">{t('Managed in the lease register.', 'تُدار الحالة من سجل العقود.')}</small>}
+        </Field>
         <Field label={t('Illustrative photo', 'الصورة التوضيحية')} wide><select name="photo" defaultValue={item?.photo ?? 'marina'}>{photographs.map((photo, index) => <option key={photo} value={photo}>{t('Interior', 'تصميم داخلي')} {ui.number(index + 1)}</option>)}</select></Field>
         <Field label={t('Listing description', 'وصف الإعلان')} wide><textarea name="description" maxLength={2000} rows={3} defaultValue={editor.defaults?.description ?? item?.description} dir="auto" /></Field>
       </>;
     }
     if (editor.kind === 'lead') {
       const item = editor.item;
+      const converted = Boolean(item && workspace.leases.some(lease => lease.leadId === item.id));
       return <>
         <Field label={t('Contact name', 'اسم العميل')}><input name="name" maxLength={160} defaultValue={item?.name} required autoFocus /></Field>
         <Field label={t('Phone or email', 'رقم الهاتف أو البريد')}><input name="contact" maxLength={200} defaultValue={item?.contact} dir="auto" /></Field>
-        {propertyField(item?.propertyId)}
+        {propertyField(item?.propertyId, converted)}
         <Field label={t('Monthly budget', 'الميزانية الشهرية')}><input name="budget" type="number" min="1" max="10000000" defaultValue={item?.budget} required /></Field>
-        <Field label={t('Stage', 'المرحلة')}><select name="stage" defaultValue={item?.stage ?? 'new'}>{stages.map(stage => <option key={stage} value={stage}>{ui.stage(stage)}</option>)}</select></Field>
+        <Field label={t('Stage', 'المرحلة')}><select name="stage" defaultValue={item?.stage ?? 'new'} disabled={converted}>{stages.map(stage => <option key={stage} value={stage}>{ui.stage(stage)}</option>)}</select></Field>
         <Field label={t('Notes', 'ملاحظات')} wide><textarea name="note" maxLength={1000} rows={3} defaultValue={item?.note} dir="auto" /></Field>
       </>;
     }

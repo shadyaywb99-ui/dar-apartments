@@ -1,7 +1,7 @@
 import {StrictMode, useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {dateKey, hasViewingConflict, loadWorkspace, parseWorkspace, recordId, storageKey, upsert} from './domain';
-import type {Activity, ActivityAction, City, SaveRecord, Workspace} from './domain';
+import type {Activity, ActivityAction, City, Lead, SaveRecord, Workspace} from './domain';
 import {initialLanguage, locale} from './locale';
 import type {Language} from './locale';
 import {Brand, Icon} from './ui';
@@ -12,6 +12,12 @@ import type {EditorState} from './Editor';
 import {Finance, Inquiries, Portfolio, Schedule} from './Operations';
 import {Intelligence} from './Assistant';
 import {Settings} from './Settings';
+import {ClientRoom, ProposalBuilder} from './ProposalViews';
+import {LeaseEditor, Leases} from './Leases';
+import {Simulator} from './Simulator';
+import {closeLease, createLease} from './leasing';
+import type {LeaseDraft, LeaseError} from './leasing';
+import {matchInquiry} from './intelligence';
 import './styles.css';
 
 const routes = [
@@ -19,7 +25,10 @@ const routes = [
   {key: 'properties', en: 'Properties', ar: 'العقارات', icon: 'properties'},
   {key: 'inquiries', en: 'Inquiries', ar: 'الطلبات', icon: 'inquiries'},
   {key: 'schedule', en: 'Viewings', ar: 'المعاينات', icon: 'schedule'},
+  {key: 'leases', en: 'Leases', ar: 'العقود', icon: 'leases'},
   {key: 'finance', en: 'Finance', ar: 'التحصيل', icon: 'finance'},
+  {key: 'proposals', en: 'Client proposals', ar: 'عروض العملاء', icon: 'proposals'},
+  {key: 'simulator', en: 'Rent simulator', ar: 'محاكي الدخل', icon: 'simulator'},
   {key: 'intelligence', en: 'AI assistant', ar: 'المساعد الذكي', icon: 'intelligence'},
   {key: 'settings', en: 'Settings', ar: 'الإعدادات', icon: 'settings'},
 ] as const satisfies ReadonlyArray<{key: string; en: string; ar: string; icon: IconName}>;
@@ -36,6 +45,8 @@ function App() {
   const [route, setRoute] = useState(readRoute);
   const [city, setCity] = useState<City>('dubai');
   const [editor, setEditor] = useState<EditorState>();
+  const [leaseEditor, setLeaseEditor] = useState<{lead?: Lead}>();
+  const [proposalSelection, setProposalSelection] = useState<string[]>([]);
   const [notice, setNotice] = useState<{text: string; error: boolean}>();
   const ui = locale(language);
   const {t} = ui;
@@ -92,6 +103,11 @@ function App() {
     }
   }
 
+  function commitWithActivity(next: Workspace, item: Omit<Activity, 'id' | 'timestamp'>): boolean {
+    const entry = {...item, id: recordId('activity'), timestamp: new Date().toISOString()};
+    return commit({...next, activity: [entry, ...workspace.activity].slice(0, 50)});
+  }
+
   function saveRecord(record: SaveRecord, action?: ActivityAction): boolean {
     let label: string;
     let labelAr: string;
@@ -121,11 +137,27 @@ function App() {
         next = {...workspace, payments: upsert(workspace.payments, record.value)};
         break;
     }
-    const entry: Activity = {
-      id: recordId('activity'), entity: record.kind, action: action ?? (exists ? 'edited' : 'added'),
-      label, labelAr, timestamp: new Date().toISOString(),
-    };
-    return commit({...next, activity: [entry, ...workspace.activity].slice(0, 50)});
+    return commitWithActivity(next, {entity: record.kind, action: action ?? (exists ? 'edited' : 'added'), label, labelAr});
+  }
+
+  function startLease(draft: LeaseDraft): LeaseError | 'save' | null {
+    const result = createLease(workspace, draft, recordId('lease'));
+    if ('error' in result) return result.error;
+    const tenant = result.lease.tenant;
+    if (!commitWithActivity(result.workspace, {entity: 'lease', action: 'added', label: tenant, labelAr: tenant})) return 'save';
+    location.hash = 'leases';
+    return null;
+  }
+
+  function endLease(id: string): boolean {
+    const lease = workspace.leases.find(item => item.id === id);
+    const next = closeLease(workspace, id);
+    return !!(lease && next && commitWithActivity(next, {entity: 'lease', action: 'closed', label: lease.tenant, labelAr: lease.tenant}));
+  }
+
+  function openProposal(lead: Lead) {
+    setProposalSelection(matchInquiry(lead, workspace.properties).map(item => item.unit.id));
+    location.hash = 'proposals';
   }
 
   const action = route === 'properties' || route === 'overview'
@@ -168,20 +200,36 @@ function App() {
         <div className="page-heading">
           <h1>{t(current.en, current.ar)}</h1>
           {action && <button className="button primary page-action" type="button" onClick={() => setEditor({kind: action.kind})}><Icon name="add" />{action.title}</button>}
+          {route === 'leases' && <button className="button primary page-action" type="button" onClick={() => setLeaseEditor({})}><Icon name="add" />{t('Create lease', 'إنشاء عقد')}</button>}
         </div>
         {route === 'overview' && <Dashboard workspace={workspace} city={city} setCity={setCity} ui={ui} />}
         {route === 'properties' && <Portfolio workspace={workspace} ui={ui} edit={setEditor} />}
-        {route === 'inquiries' && <Inquiries workspace={workspace} ui={ui} edit={setEditor} move={value => saveRecord({kind: 'lead', value}, 'stage')} />}
+        {route === 'inquiries' && <Inquiries workspace={workspace} ui={ui} edit={setEditor} move={value => saveRecord({kind: 'lead', value}, 'stage')}
+          offer={openProposal} convert={lead => setLeaseEditor({lead})} />}
         {route === 'schedule' && <Schedule workspace={workspace} ui={ui} edit={setEditor} update={value => saveRecord({kind: 'viewing', value}, 'viewing')} />}
+        {route === 'leases' && <Leases workspace={workspace} ui={ui} end={endLease} />}
         {route === 'finance' && <Finance workspace={workspace} city={city} setCity={setCity} ui={ui} edit={setEditor} markPaid={value => saveRecord({kind: 'payment', value}, 'payment')} />}
-        {route === 'intelligence' && <Intelligence workspace={workspace} ui={ui} edit={setEditor} />}
+        {route === 'proposals' && <ProposalBuilder workspace={workspace} ui={ui} preselected={proposalSelection} />}
+        {route === 'simulator' && <Simulator key={city} workspace={workspace} city={city} setCity={setCity} ui={ui} />}
+        {route === 'intelligence' && <Intelligence workspace={workspace} ui={ui} edit={setEditor} offer={openProposal} />}
         {route === 'settings' && <Settings workspace={workspace} ui={ui} setLanguage={switchLanguage} replace={commit} />}
         <footer className="workspace-footer"><span>{t('Dar · Property workspace', 'دار · إدارة العقارات')}</span><span>{t('Sample records · Stored on this device', 'سجلات تجريبية · الحفظ على هذا الجهاز')}</span><a className="mobile-listings-link" href="../">{t('Public listings', 'واجهة عرض العقارات')}</a></footer>
       </main>
     </div>
     {editor && <Editor editor={editor} workspace={workspace} ui={ui} close={() => setEditor(undefined)} save={saveRecord} />}
+    {leaseEditor && <LeaseEditor workspace={workspace} ui={ui} lead={leaseEditor.lead} close={() => setLeaseEditor(undefined)} create={startLease} />}
     {notice && <div className={'toast' + (notice.error ? ' error' : '')} role={notice.error ? 'alert' : 'status'}>{notice.text}</div>}
   </div>;
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+function Root() {
+  const [hash, setHash] = useState(() => location.hash);
+  useEffect(() => {
+    const update = () => setHash(location.hash);
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
+  return hash.startsWith('#offer/') ? <ClientRoom key={hash} token={hash.slice(7)} /> : <App />;
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>);

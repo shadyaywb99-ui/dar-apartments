@@ -234,3 +234,108 @@ td small, .table-property small { color: var(--muted); font-size: .78rem }
   .toolbar .search { width: 100% }
   .field-grid { grid-template-columns: minmax(0,1fr) }
 }
+
+/* Lease register, client proposals and revenue simulation */
+.sidebar { overflow-y: auto }
+.sidebar-brand, .sidebar nav, .side-bottom { flex-shrink: 0 }
+.feature-banner {
+  display: flex; align-items: center; gap: .85rem; padding: 1.15rem; margin-bottom: .85rem;
+  border: 1px solid #d3e3d6; border-radius: 13px; background: #e9f2e8; color: var(--forest-deep);
+}
+.feature-banner h2 { font-size: 1.25rem }
+.feature-banner p { margin-top: .25rem; font-size: .9rem; color: #455d4e }
+.feature-banner .insight-mark { background: var(--forest); color: #fff }
+.proposal-grid, .lease-grid { display: grid; align-items: start; grid-template-columns: minmax(0,1.13fr) minmax(0,1fr); gap: .85rem }
+.lease-grid { grid-template-columns: minmax(0,.82fr) minmax(0,1.35fr) }
+.proposal-options, .proposal-form, .proposal-share { display: grid; gap: .55rem }
+.proposal-form > .button { justify-self: start }
+.proposal-share { margin-top: .85rem; padding: .7rem; border-radius: 9px; background: #f2f7ef }
+.proposal-option {
+  display: grid; grid-template-columns: auto auto minmax(0,1fr) auto; align-items: center; gap: .6rem;
+  min-width: 0; padding: .65rem; border: 1px solid var(--border); border-radius: 9px; font-size: .89rem;
+}
+.proposal-option[data-selected="true"] { background: #eef6ec; border-color: #b2cbb8 }
+.proposal-option input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--forest) }
+.proposal-option span { min-width: 0; overflow-wrap: anywhere }
+.proposal-option small, .lease-row small, .lease-detail small { color: var(--muted); font-size: .82rem }
+.proposal-option b { color: var(--forest); font-size: .83rem; white-space: nowrap }
+.lead-next { padding-top: .35rem; border-top: 1px solid var(--border) }
+.lease-list { display: grid; gap: .45rem }
+.lease-row {
+  display: flex; align-items: center; justify-content: space-between; gap: .6rem; width: 100%;
+  padding: .6rem .65rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); text-align: start;
+}
+.lease-row[aria-pressed="true"] { background: #eaf3e9; border-color: #b2cbb8 }
+.lease-row span:first-child { min-width: 0; overflow-wrap: anywhere }
+.lease-row strong { display: block; font-size: .93rem }
+.lease-detail { display: grid; gap: .65rem }
+.lease-preview {
+  display: flex; flex-wrap: wrap; gap: .8rem 1.15rem; padding: .65rem .8rem; border-radius: 8px; background: #f0f5ed;
+}
+.editor .lease-preview { margin-top: .75rem }
+.lease-preview small { color: var(--muted); font-size: .82rem }
+.lease-preview strong { display: block; font-size: .99rem; color: var(--forest) }
+.lease-close { margin-top: .75rem }
+.installments li > span:first-child { flex: 1 }
+.pill.voided { background: #edece8; color: #585b57 }
+.range-field {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .1rem .6rem; padding: .55rem .65rem .2rem;
+  margin-bottom: .7rem; background: #f3f7f0; border-radius: 8px; font-size: .88rem; font-weight: 600;
+}
+.range-field output { color: var(--forest); white-space: nowrap }
+.range-field input[type="range"] { grid-column: 1/-1; width: 100%; padding: 0; border: 0; min-height: 36px; accent-color: var(--forest); background: transparent }
+.scenario-option { grid-template-columns: auto minmax(0,1fr) auto }
+.scenario-chart { display: grid; gap: .9rem; margin-top: .55rem }
+.scenario-chart li > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .5rem; font-size: .9rem }
+.scenario-track { height: 19px; margin-top: .26rem; border-radius: 5px; background: #edf1e9; overflow: hidden }
+.scenario-track span { display: block; height: 100%; border-radius: 5px; background: #9abca7 }
+.scenario-track .projected { background: var(--forest) }
+
+.client-room { width: min(1100px, calc(100% - 44px)); margin-inline: auto }
+.client-header { display: flex; justify-content: space-between; align-items: center; gap: .7rem; padding-block: 1rem }
+.client-brand { text-decoration: none }
+.client-hero {
+  min-height: 240px; display: flex; flex-wrap: wrap; align-content: center; align-items: end; justify-content: space-between; gap: .85rem;
+  padding: clamp(1.2rem,4vw,2.7rem); border-radius: 18px; background: #234d3c; color: #fff;
+}
+.client-hero p, .client-hero span { font-size: .9rem; color: #dbeee1 }
+.client-hero h1 { max-width: 26ch; overflow-wrap: anywhere; margin-block: .45rem; font-size: clamp(2rem,6vw,3.2rem) }
+.client-expiration { padding: .55rem .65rem; border-radius: 7px; background: #183c2e }
+.client-expiration time { display: block; color: #fff; font-weight: 600 }
+.client-card-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap: .75rem; margin-block: .9rem }
+.client-card { min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 11px; background: var(--surface) }
+.client-card img { width: 100%; display: block; aspect-ratio: 1.7; object-fit: cover; background: #dde8dd }
+.client-card > div { display: grid; gap: .3rem; padding: .68rem }
+.client-card p { color: var(--muted); font-size: .85rem }
+.client-card h2 { font-size: 1.12rem; overflow-wrap: anywhere }
+.client-card strong { color: var(--forest); font-size: 1.05rem }
+.client-card small { display: inline; color: var(--muted); font-size: .85rem; font-weight: 500 }
+.client-comparison table { min-width: 440px }
+.client-comparison th { white-space: normal; overflow-wrap: anywhere }
+.client-comparison tbody th { font-size: .86rem }
+@media (max-width: 930px) {
+  .lease-grid, .proposal-grid { grid-template-columns: 1fr }
+}
+@media (max-width: 600px) {
+  .sidebar { overflow: visible }
+  .client-room { width: calc(100% - 26px) }
+  .client-hero { min-height: 175px }
+  .proposal-option { gap: .42rem; padding: .45rem }
+  .proposal-option .property-image { width: 37px; height: 34px }
+  .proposal-option b { font-size: .8rem }
+  .client-card-grid { grid-template-columns: minmax(0, 1fr) }
+  .client-header .row-actions { flex-wrap: nowrap }
+  .client-header .button, .client-header .segment button { white-space: nowrap; padding-inline: .42rem }
+}
+@media print {
+  body:has(.client-room) { background: white; color: black }
+  .client-room { width: 100%; margin: 0 }
+  .client-header .row-actions { display: none }
+  .client-hero { min-height: 0; padding: .65rem; background: none; border: 1px solid #999; color: black; break-inside: avoid }
+  .client-hero p, .client-hero span, .client-expiration time { color: black }
+  .client-expiration { background: none }
+  .client-card-grid { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .client-card { break-inside: avoid }
+  .client-comparison { overflow: visible }
+  .client-comparison table { min-width: 0 }
+}

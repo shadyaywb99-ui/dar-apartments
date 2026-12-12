@@ -1,4 +1,4 @@
-﻿import type { Activity, City, Entity, Lead, Property, PropertyType, Status, ViewingStatus } from './domain';
+﻿import type { Activity, ActivityEntity, City, Lead, Property, PropertyType, Status, ViewingStatus } from './domain';
 
 export type Language = 'ar' | 'en';
 export function initialLanguage(): Language {
@@ -33,16 +33,16 @@ export function locale(language: Language) {
     scheduled: t('Scheduled', 'مجدولة'), completed: t('Completed', 'مكتملة'),
     cancelled: t('Cancelled', 'ملغاة')
   })[value];
-  const payment = (value: 'paid' | 'overdue' | 'due') => ({
-    paid: t('Paid', 'مدفوع'), overdue: t('Overdue', 'متأخر'), due: t('Upcoming', 'قادم')
+  const payment = (value: 'paid' | 'overdue' | 'due' | 'voided') => ({
+    paid: t('Paid', 'مدفوع'), overdue: t('Overdue', 'متأخر'), due: t('Upcoming', 'قادم'), voided: t('Voided', 'ملغاة')
   })[value];
-  const entity = (value: Entity) => ({
+  const entity = (value: ActivityEntity) => ({
     property: t('Property', 'عقار'), lead: t('Inquiry', 'طلب'),
-    viewing: t('Viewing', 'معاينة'), payment: t('Payment', 'دفعة')
+    viewing: t('Viewing', 'معاينة'), payment: t('Payment', 'دفعة'), lease: t('Lease', 'عقد')
   })[value];
   const action = (value: Activity['action']) => ({
     added: t('Created', 'إضافة'), edited: t('Updated', 'تحديث'), stage: t('Stage changed', 'تغيير المرحلة'),
-    payment: t('Payment updated', 'تحديث الدفع'), viewing: t('Viewing updated', 'تحديث المعاينة')
+    payment: t('Payment updated', 'تحديث الدفع'), viewing: t('Viewing updated', 'تحديث المعاينة'), closed: t('Closed', 'إغلاق')
   })[value];
   return {
     language, t, number, name, area, city, currency, money, status, propertyType, stage, viewing, payment, entity, action,

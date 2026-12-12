@@ -11,7 +11,8 @@ export type ViewingStatus = typeof viewingStatuses[number];
 export type PropertyType = typeof propertyTypes[number];
 export type Photograph = typeof photographs[number];
 export type Entity = 'property' | 'lead' | 'viewing' | 'payment';
-export type ActivityAction = 'added' | 'edited' | 'stage' | 'payment' | 'viewing';
+export type ActivityEntity = Entity | 'lease';
+export type ActivityAction = 'added' | 'edited' | 'stage' | 'payment' | 'viewing' | 'closed';
 
 export interface Property {
   id: string;
@@ -53,22 +54,35 @@ export interface Payment {
   amount: number;
   due: string;
   paidOn: string;
+  leaseId?: string;
+  voided?: boolean;
+}
+export interface Lease {
+  id: string;
+  propertyId: string;
+  leadId: string;
+  tenant: string;
+  start: string;
+  months: number;
+  rent: number;
+  closedOn: string;
 }
 export interface Activity {
   id: string;
-  entity: Entity;
+  entity: ActivityEntity;
   action: ActivityAction;
   label: string;
   labelAr: string;
   timestamp: string;
 }
 export interface Workspace {
-  version: 1;
+  version: 2;
   properties: Property[];
   leads: Lead[];
   viewings: Viewing[];
   payments: Payment[];
   activity: Activity[];
+  leases: Lease[];
 }
 export type RecordByEntity = {property: Property; lead: Lead; viewing: Viewing; payment: Payment};
 export type SaveRecord = { [K in Entity]: { kind: K; value: RecordByEntity[K] } }[Entity];
@@ -117,11 +131,16 @@ export function seedWorkspace(): Workspace {
   const properties = demoProperties.map(unit => ({...unit}));
   const leased = properties.filter(unit => unit.status === 'leased');
   const tenants = ['Omar S.', 'Lina K.', 'Noor A.', 'Fahad M.', 'Sara N.', 'Maha R.', 'Yousef A.'];
-  const payments = Array.from({length: 6}, (_, index) => {
+  const leases: Lease[] = [leased[0], leased[3]].map((unit, index) => ({
+    id: 'LEASE-' + (101 + index), propertyId: unit.id, leadId: '', tenant: tenants[index * 3],
+    start: monthDate(-1), months: 6, rent: unit.rent, closedOn: '',
+  }));
+  const payments: Payment[] = Array.from({length: 6}, (_, index) => {
     const month = index - 5;
     return leased.flatMap((unit, slot) => {
       if (month < 0 && (slot + index * 2) % 7 > index + 1) return [];
-      const due = month === 0 ? offsetDate(slot % 2 ? -3 : 5) : monthDate(month, 5);
+      const lease = month >= -1 ? leases.find(item => item.propertyId === unit.id) : undefined;
+      const due = lease ? monthDate(month) : month === 0 ? offsetDate(slot % 2 ? -3 : 5) : monthDate(month, 5);
       return [{
         id: 'INV-' + index + '-' + unit.id,
         propertyId: unit.id,
@@ -129,12 +148,21 @@ export function seedWorkspace(): Workspace {
         amount: unit.rent,
         due,
         paidOn: month < 0 || slot % 3 !== 0 ? (month === 0 ? offsetDate(-1) : monthDate(month, 3 + slot)) : '',
+        leaseId: lease?.id,
       }];
     });
-  }).flat().sort((first, second) => second.due.localeCompare(first.due));
+  }).flat();
+  for (const lease of leases) {
+    for (let month = 1; month <= 4; month++) payments.push({
+      id: lease.id + '-F' + month, propertyId: lease.propertyId, tenant: lease.tenant,
+      amount: lease.rent, due: monthDate(month), paidOn: '', leaseId: lease.id,
+    });
+  }
+  payments.sort((first, second) => second.due.localeCompare(first.due));
   return {
-    version: 1,
+    version: 2,
     properties,
+    leases,
     leads: [
       {id: 'L-124', name: 'Maya Haddad', propertyId: 'DAR-104', stage: 'new', budget: 11500, contact: '', note: 'Interested in a two-bedroom apartment.', date: offsetDate(0)},
       {id: 'L-123', name: 'Abdullah S.', propertyId: 'DAR-202', stage: 'new', budget: 7400, contact: '', note: '', date: offsetDate(-1)},
@@ -165,7 +193,7 @@ const text = (value: unknown, max = 500) => typeof value === 'string' && value.l
 const required = (value: unknown, max = 160) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 const range = (value: unknown, min: number, max: number) => typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 const oneOf = (value: unknown, choices: readonly string[]) => typeof value === 'string' && choices.includes(value);
-function validDate(value: unknown): boolean {
+export function validDate(value: unknown): boolean {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + 'T12:00:00Z');
   return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
@@ -174,10 +202,11 @@ function validDate(value: unknown): boolean {
 export function parseWorkspace(raw: string): Workspace | null {
   try {
     const state: unknown = JSON.parse(raw);
-    if (!object(state) || state.version !== 1) return null;
+    if (!object(state) || (state.version !== 1 && state.version !== 2)) return null;
     const {properties, leads, viewings, payments, activity} = state;
-    if (!Array.isArray(properties) || !Array.isArray(leads) || !Array.isArray(viewings) || !Array.isArray(payments) || !Array.isArray(activity)) return null;
-    for (const entries of [properties, leads, viewings, payments, activity]) {
+    const leases = state.version === 1 ? [] : state.leases;
+    if (!Array.isArray(properties) || !Array.isArray(leads) || !Array.isArray(viewings) || !Array.isArray(payments) || !Array.isArray(activity) || !Array.isArray(leases)) return null;
+    for (const entries of [properties, leads, viewings, payments, activity, leases]) {
       if (entries.length > 5000 || !entries.every(row => object(row) && required(row.id, 60))) return null;
       if (new Set(entries.map(row => row.id)).size !== entries.length) return null;
     }
@@ -187,14 +216,24 @@ export function parseWorkspace(raw: string): Workspace | null {
       range(p.rooms, 0, 20) && range(p.size, 10, 10000) && range(p.rent, 1, 10000000) && text(p.description, 2000))) return null;
     if (!leads.every(l => ids.has(l.propertyId) && required(l.name) && range(l.budget, 1, 10000000) &&
       oneOf(l.stage, stages) && text(l.contact, 200) && text(l.note, 1000) && validDate(l.date))) return null;
+    const leadsById = new Map(leads.map(lead => [lead.id, lead]));
+    const leasesById = new Map(leases.map(lease => [lease.id, lease]));
+    if (!leases.every(l => ids.has(l.propertyId) && required(l.tenant) && validDate(l.start) &&
+      range(l.months, 1, 24) && range(l.rent, 1, 10000000) && (l.closedOn === '' || validDate(l.closedOn)) &&
+      (l.leadId === '' || leadsById.get(l.leadId)?.propertyId === l.propertyId))) return null;
+    const activePropertyIds = leases.filter(lease => !lease.closedOn).map(lease => lease.propertyId);
+    if (new Set(activePropertyIds).size !== activePropertyIds.length || activePropertyIds.some(id =>
+      properties.find(unit => unit.id === id)?.status !== 'leased')) return null;
     if (!viewings.every(v => ids.has(v.propertyId) && required(v.guest) && validDate(v.date) &&
       typeof v.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v.time) && oneOf(v.status, viewingStatuses))) return null;
     if (!payments.every(p => ids.has(p.propertyId) && required(p.tenant) && range(p.amount, 1, 10000000) &&
-      validDate(p.due) && (p.paidOn === '' || validDate(p.paidOn)))) return null;
-    if (!activity.every(a => oneOf(a.entity, ['property', 'lead', 'viewing', 'payment']) &&
-      oneOf(a.action, ['added', 'edited', 'stage', 'payment', 'viewing']) && required(a.label) && required(a.labelAr) &&
+      validDate(p.due) && (p.paidOn === '' || validDate(p.paidOn)) &&
+      (p.leaseId === undefined || leasesById.get(p.leaseId)?.propertyId === p.propertyId) &&
+      (p.voided === undefined || (typeof p.voided === 'boolean' && (!p.voided || (!p.paidOn && leasesById.get(p.leaseId)?.closedOn)))))) return null;
+    if (!activity.every(a => oneOf(a.entity, ['property', 'lead', 'viewing', 'payment', 'lease']) &&
+      oneOf(a.action, ['added', 'edited', 'stage', 'payment', 'viewing', 'closed']) && required(a.label) && required(a.labelAr) &&
       typeof a.timestamp === 'string' && !Number.isNaN(Date.parse(a.timestamp)))) return null;
-    return state as unknown as Workspace;
+    return {...state, version: 2, leases} as unknown as Workspace;
   } catch {
     return null;
   }
@@ -223,7 +262,8 @@ export function hasViewingConflict(viewing: Viewing, viewings: Viewing[]): boole
     other.date === viewing.date && other.time === viewing.time);
 }
 
-export function dueStatus(payment: Payment, today = dateKey()): 'paid' | 'overdue' | 'due' {
+export function dueStatus(payment: Payment, today = dateKey()): 'paid' | 'overdue' | 'due' | 'voided' {
+  if (payment.voided) return 'voided';
   if (payment.paidOn) return 'paid';
   return payment.due < today ? 'overdue' : 'due';
 }

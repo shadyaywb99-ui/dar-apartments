@@ -7,7 +7,8 @@ import type {UI} from './locale';
 export const icons = {
   dashboard: '▦', properties: '▤', inquiries: '◫', schedule: '▣', finance: '≋',
   intelligence: '✦', settings: '⚙', site: '↗', add: '+', search: '⌕', close: '×',
-  leased: '◈', open: '◎', collection: '◉', property: '⌂', calendar: '▣', export: '↓'
+  leased: '◈', open: '◎', collection: '◉', property: '⌂', calendar: '▣', export: '↓',
+  leases: '▧', proposals: '◇', simulator: '⌁'
 } as const;
 export type IconName = keyof typeof icons;
 

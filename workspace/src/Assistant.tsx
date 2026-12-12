@@ -1,5 +1,5 @@
 ﻿import {useEffect, useRef, useState} from 'react';
-import type {Property, Workspace} from './domain';
+import type {Lead, Property, Workspace} from './domain';
 import type {EditorState} from './Editor';
 import {browserDraftAvailable, estimateRent, generateBrowserDraft, matchInquiry} from './intelligence';
 import type {UI} from './locale';
@@ -7,7 +7,7 @@ import {Empty, Field, Icon, Panel, PropertyImage, StatusPill} from './ui';
 
 type Draft = {text: string; source: 'model' | 'template'; language: UI['language']; unit: string};
 
-export function Intelligence({workspace, ui, edit}: {workspace: Workspace; ui: UI; edit: (value: EditorState) => void}) {
+export function Intelligence({workspace, ui, edit, offer}: {workspace: Workspace; ui: UI; edit: (value: EditorState) => void; offer: (lead: Lead) => void}) {
   const {t} = ui;
   const units = workspace.properties.filter(unit => unit.status !== 'archived');
   const [picked, setPicked] = useState('');
@@ -108,7 +108,8 @@ export function Intelligence({workspace, ui, edit}: {workspace: Workspace; ui: U
           <p className="panel-note">{t('Facts-based drafting works in both languages. The optional browser model writes in English on supported devices.', 'المسودة المبنية على بيانات العقار متاحة باللغتين. نموذج المتصفح الاختياري يكتب بالإنجليزية على الأجهزة المدعومة.')}</p>
         </Panel>
       </div>
-      <Panel title={t('Match inquiries to available homes', 'مطابقة الطلبات مع العقارات المتاحة')}>
+      <Panel title={t('Match inquiries to available homes', 'مطابقة الطلبات مع العقارات المتاحة')}
+        action={lead && matches.length > 0 && <button type="button" className="button" onClick={() => offer(lead)}>{t('Turn matches into a proposal', 'حوّل المطابقات إلى عرض')}</button>}>
         {!lead ? <Empty message={t('Add an inquiry to see matching homes.', 'أضف طلباً لعرض العقارات المطابقة.')} /> :
           <div className="match-layout">
             <Field label={t('Inquiry', 'الطلب')}><select value={lead.id} onChange={event => setLead(event.currentTarget.value)}>

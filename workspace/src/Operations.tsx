@@ -59,10 +59,13 @@ export function Portfolio({workspace, ui, edit}: Props) {
   </Panel>;
 }
 
-export function Inquiries({workspace, ui, edit, move}: Props & {move: (lead: Lead) => void}) {
+export function Inquiries({workspace, ui, edit, move, convert, offer}: Props & {
+  move: (lead: Lead) => void; convert: (lead: Lead) => void; offer: (lead: Lead) => void;
+}) {
   const {t} = ui;
   const [query, setQuery] = useState('');
   const units = new Map(workspace.properties.map(unit => [unit.id, unit]));
+  const converted = new Set(workspace.leases.map(lease => lease.leadId));
   const normalized = queryKey(query);
   const filtered = workspace.leads.filter(lead => {
     const unit = units.get(lead.propertyId);
@@ -88,11 +91,15 @@ export function Inquiries({workspace, ui, edit, move}: Props & {move: (lead: Lea
               {lead.note && <p className="lead-note" dir="auto">{lead.note}</p>}
               <div className="lead-actions">
                 <button className="text-button" type="button" onClick={() => edit({kind: 'lead', item: lead})}>{t('Edit', 'تعديل')}</button>
-                <select aria-label={t('Move inquiry', 'نقل الطلب') + ' · ' + lead.name} value={lead.stage}
+                <select disabled={converted.has(lead.id)} aria-label={t('Move inquiry', 'نقل الطلب') + ' · ' + lead.name} value={lead.stage}
                   onChange={event => move({...lead, stage: event.currentTarget.value as Lead['stage']})}>
                   {stages.map(value => <option value={value} key={value}>{ui.stage(value)}</option>)}
                 </select>
               </div>
+              {lead.stage !== 'closed' && <div className="lead-actions lead-next">
+                <button className="text-button" type="button" onClick={() => offer(lead)}>{t('Client proposal', 'عرض للعميل')}</button>
+                {unit?.status === 'available' && <button className="text-button" type="button" onClick={() => convert(lead)}>{t('Create lease', 'إنشاء عقد')}</button>}
+              </div>}
             </article>;
           })}
         </section>;
@@ -142,7 +149,7 @@ export function Finance({workspace, city, setCity, ui, edit, markPaid}: Props & 
   const cityPayments = workspace.payments.filter(item => units.get(item.propertyId)?.city === city);
   const month = dateKey().slice(0, 7);
   const collected = cityPayments.filter(item => item.paidOn.startsWith(month)).reduce((sum, item) => sum + item.amount, 0);
-  const outstanding = cityPayments.filter(item => !item.paidOn).reduce((sum, item) => sum + item.amount, 0);
+  const outstanding = cityPayments.filter(item => !item.paidOn && !item.voided).reduce((sum, item) => sum + item.amount, 0);
   const overdue = cityPayments.filter(item => dueStatus(item) === 'overdue').reduce((sum, item) => sum + item.amount, 0);
   const matches = cityPayments.filter(item => filter === 'all' || (filter === 'overdue' ? dueStatus(item) === 'overdue' :
     item.due.startsWith(month) || item.paidOn.startsWith(month))).sort((a, b) => b.due.localeCompare(a.due));
@@ -178,8 +185,9 @@ export function Finance({workspace, city, setCity, ui, edit, markPaid}: Props & 
             return <tr key={item.id}><td><strong>{item.tenant}</strong><small>{unit && ui.name(unit)}</small></td>
               <td className="nowrap"><time dateTime={item.due}>{ui.date(item.due)}</time></td>
               <td className="nowrap">{ui.money(item.amount, city)}</td><td><StatusPill tone={status}>{ui.payment(status)}</StatusPill></td>
-              <td><div className="row-actions">{!item.paidOn && <button className="text-button" onClick={() => markPaid({...item, paidOn: dateKey()})}>{t('Mark paid', 'تم الدفع')}</button>}
-                <button className="text-button" onClick={() => edit({kind: 'payment', item})}>{t('Edit', 'تعديل')}</button></div></td></tr>;
+              <td><div className="row-actions">{!item.paidOn && !item.voided && <button className="text-button" onClick={() => markPaid({...item, paidOn: dateKey()})}>{t('Mark paid', 'تم الدفع')}</button>}
+                {item.leaseId ? <a className="text-button" href="#leases">{t('Lease register', 'سجل العقود')}</a>
+                  : <button className="text-button" onClick={() => edit({kind: 'payment', item})}>{t('Edit', 'تعديل')}</button>}</div></td></tr>;
           })}</tbody>
         </table></div>}
     </Panel>
